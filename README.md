@@ -2,7 +2,7 @@
 
 A proof of concept for Alaska tribal response programs. It pulls contaminated site records from the State of Alaska's public data, shows them on a map for one community, lets tribal staff add their own places and notes, and produces a draft public record of sites that an admin approves before anything is shared.
 
-Live demo: https://tribal-site-records-demo-tt-3e52.vercel.app
+Live demo: https://tribal-site-records-demo.vercel.app/
 Any username and any password will sign you in. Nothing is checked and there are no accounts.
 
 ## This is a demonstration
