@@ -1,0 +1,3 @@
+# Demo site. Nothing here should be crawled, indexed, or used for training.
+User-agent: *
+Disallow: /

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: Tribe-Controlled Site Records</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: #fff; color: #1b2420; font-family: "Public Sans", "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+.demo { background: #8a1c12; color: #fff; font-weight: 700; padding: 8px 24px; }
+.band { background: #20372f; color: #fff; padding: 28px 24px 26px; }
+.band h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; max-width: 22em; }
+.band p { margin: 0; color: #d5ddd7; max-width: 38em; }
+main { padding: 26px 24px 40px; max-width: 600px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+ul { margin: 0 0 22px; padding-left: 20px; display: grid; gap: 6px; }
+form { display: grid; gap: 14px; max-width: 360px; border-top: 1px solid #c5cbc4; padding-top: 20px; }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+label span { font-weight: 400; color: #56615b; font-size: 14px; }
+input { font: inherit; padding: 8px 10px; border: 1px solid #8e9790; border-radius: 3px; }
+button { font: inherit; font-weight: 700; background: #20372f; color: #fff; border: 1px solid #20372f; border-radius: 3px; padding: 10px 16px; cursor: pointer; justify-self: start; }
+button:hover { background: #2c4a40; }
+button:disabled { opacity: .6; }
+input:focus-visible, button:focus-visible { outline: 3px solid #0b4f8a; outline-offset: 2px; }
+.err { color: #b3372a; font-size: 14px; min-height: 1.2em; }
+/* Faded diagonal DEMO watermark over every screen and printout. It never blocks clicks. */
+body::after { content: "DEMO"; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 min(24vw, 34vh) "Public Sans", Arial, sans-serif; letter-spacing: .08em; color: #8a1c12; opacity: .07; transform: rotate(-28deg); pointer-events: none; user-select: none; z-index: 40; }
+</style>
+</head>
+<body>
+<div class="demo">This is a demo. No real tribal information is stored here.</div>
+<div class="band">
+  <h1>Tribe-Controlled Contaminated Site Records</h1>
+  <p>A proof of concept for Alaska tribal response programs.</p>
+</div>
+<main>
+  <h2>Before you go in</h2>
+  <ul>
+    <li><strong>Anything will sign you in.</strong> Type any username and any password. Nothing is checked, and there are no accounts.</li>
+    <li><strong>Nothing here is real tribal information.</strong> The site shows public Alaska DEC data. The tribal entries are made-up examples.</li>
+    <li>Don't use a real password, and don't enter anything real or sensitive once you're in.</li>
+  </ul>
+  <form id="f">
+    <label for="user">Username <span>Type anything</span><input type="text" id="user" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+    <label for="pw">Password <span>Type anything</span><input type="password" id="pw" autocomplete="off" required></label>
+    <div class="err" id="err" role="alert"></div>
+    <button type="submit" id="go">Enter the demo</button>
+  </form>
+</main>
+<script>
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const go = document.getElementById("go"), err = document.getElementById("err");
+  go.disabled = true; err.textContent = "";
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: document.getElementById("user").value, password: document.getElementById("pw").value }) });
+    if (r.ok) { try { localStorage.setItem("trc-user", JSON.stringify(String(document.getElementById("user").value).slice(0, 40))); } catch (x) {} location.href = "/"; return; }
+    err.textContent = (await r.json()).error || "Sign-in failed.";
+  } catch (x) { err.textContent = "Couldn't reach the server. Check your connection."; }
+  go.disabled = false;
+});
+</script>
+</body>
+</html>

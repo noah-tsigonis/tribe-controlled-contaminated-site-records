@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribe-Controlled Site Records (Demo)</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body data-role="admin">
+<div class="demo-bar" role="note"><strong>DEMO ONLY.</strong> No real tribal information is stored here. Please don't type in anything real.</div>
+<header>
+  <h1>Tribe-Controlled Site Records <span>Evansville</span></h1>
+  <button class="btn" type="button" id="help-open">Help</button>
+  <button class="btn" type="button" id="menu-open">Menu</button>
+</header>
+
+<main>
+  <div id="map" role="region" aria-label="Map of contaminated sites"></div>
+  <div class="add-banner" id="add-banner" hidden><span>Tap the map where the place is</span><button class="btn small" type="button" id="add-cancel">Cancel</button></div>
+  <span class="chip" id="map-status" role="status" hidden></span>
+  <aside id="sheet" hidden aria-live="polite">
+    <div class="sheet-head"><h2 id="sheet-title"></h2><button class="btn small" type="button" id="sheet-close">Close</button></div>
+    <div id="sheet-body">
+      <section class="pane" id="pane-detail"><div id="site-detail" class="pane"></div></section>
+      <section class="pane" id="pane-list" hidden>
+        <input type="search" id="site-search" placeholder="Search by name" aria-label="Search sites by name" autocomplete="off">
+        <p class="muted" id="sites-title"></p>
+        <ul class="site-list" id="site-list"></ul>
+        <p class="muted fine" id="data-src"></p>
+      </section>
+      <section class="pane" id="pane-record" hidden>
+        <p class="muted" id="record-intro"></p>
+        <div class="row">
+          <button class="btn primary" type="button" id="print">Print or save as PDF</button>
+          <button class="btn" type="button" id="export-map">Download map image</button>
+          <button class="btn" type="button" id="csv">Download spreadsheet</button>
+        </div>
+        <p class="admin-only tip"><strong>To leave something out,</strong> untick its box.</p>
+        <div id="record-preview"></div>
+      </section>
+      <section class="pane" id="pane-log" hidden>
+        <p class="muted">Every change to what the tribe keeps, newest first. Entries can't be edited or removed.</p>
+        <ul class="site-list" id="log-list"></ul>
+      </section>
+    </div>
+  </aside>
+</main>
+
+<nav class="bar" aria-label="Main">
+  <button class="btn priv edit-only" type="button" id="add-info">+ Add a place</button>
+  <button class="btn" type="button" id="open-list">List of sites</button>
+  <button class="btn" type="button" id="open-record">Public record</button>
+</nav>
+
+<dialog id="help-dlg" aria-labelledby="help-h">
+  <div class="dlg">
+    <h2 id="help-h">How this works</h2>
+    <div id="guide"></div>
+    <h3>What the markers mean</h3>
+    <div class="legend">
+      <span><svg class="mark" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" fill="#b3372a"><path d="M7 1 13 12H1Z"/></svg>Active cleanup</span>
+      <span><svg class="mark" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" fill="#b07a00"><rect x="2" y="2" width="10" height="10"/></svg>Closed, with land-use limits</span>
+      <span><svg class="mark" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" fill="#2f7d52"><circle cx="7" cy="7" r="5.5"/></svg>Cleanup complete</span>
+      <span><svg class="mark" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true" fill="#7a8691"><path d="M7 1 13 7 7 13 1 7Z"/></svg>Informational</span>
+      <span><span class="dot big" style="background:#fff;border:3px solid var(--private);width:14px;height:14px"></span>Purple ring: added by the tribe</span>
+      <span id="plume-legend"><span class="sq" style="background:#fd7f6f"></span>Shaded area: groundwater plume</span>
+    </div>
+    <details class="tools">
+      <summary>About this demo</summary>
+      <p class="muted">A proof of concept. State sites are pulled live from Alaska DEC's public Contaminated Sites and Groundwater Plumes data. What the tribe adds is private to tribal staff until an admin shares it. Each tribe gets its own website, and in production can run it on its own equipment. No real tribal information is stored here, and none should be entered.</p>
+      <p class="muted">Built with free, open tools: MapLibre GL, OpenFreeMap and OpenStreetMap, USGS National Map imagery, and Sentinel-2 cloudless 2016 by EOX IT Services GmbH (CC BY 4.0, contains modified Copernicus Sentinel data 2016 &amp; 2017). Locations are approximate. Check the DEC site report before relying on any record. This website keeps no analytics.</p>
+    </details>
+    <div class="row"><button class="btn primary" type="button" id="help-close">Got it</button></div>
+  </div>
+</dialog>
+
+<dialog id="menu-dlg" aria-labelledby="menu-h">
+  <div class="dlg">
+    <h2 id="menu-h">Menu</h2>
+    <label class="f" for="role">Demo: view the site as
+      <select id="role" class="full">
+        <option value="admin">Admin (tribe's program lead)</option>
+        <option value="editor">Editor (tribal staff)</option>
+        <option value="viewer">Viewer (the public)</option>
+      </select>
+    </label>
+    <label class="f" for="basemap">Map background
+      <select id="basemap" class="full">
+        <option value="s2">Satellite (Sentinel-2, 2016)</option>
+        <option value="usgs">Aerial photo (USGS)</option>
+        <option value="streets">Street map</option>
+      </select>
+    </label>
+    <div class="edit-only"><button class="btn" type="button" id="open-log">See the change log</button></div>
+    <div class="row">
+      <button class="btn primary" type="button" id="menu-close">Done</button>
+      <button class="btn" type="button" id="signout">Sign out</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="note-dlg" aria-labelledby="note-form-title">
+  <div class="dlg">
+    <h2 id="note-form-title">Add a place</h2>
+    <p class="demo-note"><strong>Demo only.</strong> Make something up. Don't enter real tribal information.</p>
+    <p id="n-on" hidden></p>
+    <label class="f" for="n-title">Name <small>What would people call it?</small><input type="text" id="n-title" placeholder="e.g., Old fuel drums by the slough" maxlength="200"></label>
+    <label class="f" for="n-cstatus">Cleanup status, as far as the tribe knows
+      <select id="n-cstatus" class="full">
+        <option value="">Not known</option>
+        <option value="Active">Active cleanup</option>
+        <option value="Cleanup Complete">Cleanup complete</option>
+        <option value="Cleanup Complete - Institutional Controls">Closed, with land-use limits</option>
+        <option value="Informational">Informational</option>
+      </select>
+    </label>
+    <label class="f" for="n-about">Date this note is about <small>Optional. For example, the day samples were taken.</small><input type="date" id="n-about"></label>
+    <label class="f" for="n-text"><span id="n-text-label">What do people know about it?</span><textarea id="n-text" maxlength="4000" placeholder="Write it the way you would tell someone."></textarea></label>
+    <label class="share" for="n-share"><input type="checkbox" id="n-share"> <span><strong>Show this to the public</strong></span></label>
+    <p class="muted" id="n-hint"></p>
+    <p class="muted fine" id="n-entered"></p>
+    <div class="row">
+      <button class="btn priv" type="button" id="n-save">Save</button>
+      <button class="btn" type="button" id="n-cancel">Cancel</button>
+      <button class="btn admin-only" type="button" id="n-delete" hidden>Delete</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Not shown. The map code reads these to decide what to draw: sites, tribal places and plumes on, the record-area circle off. -->
+<div hidden>
+  <input type="checkbox" id="ly-sites" checked><input type="checkbox" id="ly-plumes" checked><input type="checkbox" id="ly-tribal" checked><input type="checkbox" id="ly-area">
+  <div id="list-filters"></div>
+</div>
+<div id="print-area"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+// The satellite picture is the map people start on. This runs once per browser, so a background picked later in the Menu sticks.
+try { if (!localStorage.getItem("trc-basemap-v2")) { localStorage.setItem("trc-basemap", JSON.stringify("s2")); localStorage.setItem("trc-basemap-v2", "1"); } } catch (e) {}
+</script>
+<script src="/js/core.js"></script>
+<script src="/js/tribal.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

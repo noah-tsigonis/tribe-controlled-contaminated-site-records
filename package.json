@@ -1,0 +1,9 @@
+{
+  "name": "tribal-site-records-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "latest",
+    "@vercel/functions": "latest"
+  }
+}
